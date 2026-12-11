@@ -4,7 +4,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import qs.Ui
 
 PanelWindow {
   id: panel
@@ -28,9 +27,25 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Bottom
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-  ScreenMoveRemap {
+  Item {
     id: remapGuard
-    window: panel
+    property bool remapping: false
+    property var trackedScreen: panel.screen
+    visible: false
+    width: 0
+    height: 0
+
+    Connections {
+      target: panel
+      function onScreenChanged() {
+        const nextScreen = panel.screen
+        if (remapGuard.trackedScreen && nextScreen && nextScreen !== remapGuard.trackedScreen) {
+          remapGuard.remapping = true
+          Qt.callLater(function() { remapGuard.remapping = false })
+        }
+        remapGuard.trackedScreen = nextScreen
+      }
+    }
   }
 
   onFrameChanged: if (visible) wave.requestPaint()
